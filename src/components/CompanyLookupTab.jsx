@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import LiveQuoteView from './lookup/LiveQuoteView';
 import ProfileView from './lookup/ProfileView';
@@ -13,6 +13,22 @@ function CompanyLookupTab() {
   const [data, setData] = useState(null);
   const [activeSubTab, setActiveSubTab] = useState('quote');
   const [cacheStatus, setCacheStatus] = useState('live');
+  const [searchResults, setSearchResults] = useState([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [showSearchResults, setShowSearchResults] = useState(false);
+  const searchRef = useRef(null);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (searchRef.current && !searchRef.current.contains(event.target)) {
+        setShowSearchResults(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const subTabs = [
     { id: 'quote', label: 'Live Quote', icon: '💹' },
@@ -30,6 +46,7 @@ function CompanyLookupTab() {
     setLoading(true);
     setError(null);
     setCacheStatus('live');
+    setShowSearchResults(false);
 
     try {
       const result = await window.yahooFinance.getAllData(symbol.toUpperCase());
@@ -56,6 +73,40 @@ function CompanyLookupTab() {
     }
   };
 
+  const handleInputChange = async (value) => {
+    setSymbol(value.toUpperCase());
+    
+    // If input is more than 1 character, search for companies
+    if (value.trim().length > 1) {
+      setSearchLoading(true);
+      try {
+        const result = await window.yahooFinance.search(value);
+        if (result.success && result.data.length > 0) {
+          setSearchResults(result.data);
+          setShowSearchResults(true);
+        } else {
+          setSearchResults([]);
+          setShowSearchResults(false);
+        }
+      } catch (err) {
+        console.error('Search error:', err);
+        setSearchResults([]);
+        setShowSearchResults(false);
+      } finally {
+        setSearchLoading(false);
+      }
+    } else {
+      setSearchResults([]);
+      setShowSearchResults(false);
+    }
+  };
+
+  const handleSelectResult = (result) => {
+    setSymbol(result.symbol);
+    setShowSearchResults(false);
+    setSearchResults([]);
+  };
+
   return (
     <div className="p-6 space-y-6">
       {/* Search Section */}
@@ -63,15 +114,62 @@ function CompanyLookupTab() {
         <h2 className="text-xl font-bold text-text-primary mb-4">Company Lookup</h2>
         
         <div className="flex gap-3">
-          <input
-            type="text"
-            value={symbol}
-            onChange={(e) => setSymbol(e.target.value.toUpperCase())}
-            onKeyPress={handleKeyPress}
-            placeholder="Enter stock symbol (e.g., AAPL, MSFT, TSLA)"
-            className="input-field flex-1 text-lg"
-            disabled={loading}
-          />
+          <div ref={searchRef} className="flex-1 relative">
+            <input
+              type="text"
+              value={symbol}
+              onChange={(e) => handleInputChange(e.target.value)}
+              onKeyPress={handleKeyPress}
+              onFocus={() => searchResults.length > 0 && setShowSearchResults(true)}
+              placeholder="Enter company name or symbol (e.g., Apple, AAPL, Kraken Robotics)"
+              className="input-field w-full text-lg"
+              disabled={loading}
+            />
+            {searchLoading && (
+              <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                <svg className="animate-spin h-5 w-5 text-accent-cyan" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                </svg>
+              </div>
+            )}
+            
+            {/* Search Results Dropdown */}
+            {showSearchResults && searchResults.length > 0 && (
+              <motion.div
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="absolute top-full left-0 right-0 mt-2 panel max-h-96 overflow-y-auto z-50 shadow-2xl border-2 border-accent-cyan"
+              >
+                <div className="sticky top-0 bg-primary-panel px-3 py-2 border-b border-primary-border">
+                  <div className="text-xs text-text-muted">
+                    Found {searchResults.length} result{searchResults.length !== 1 ? 's' : ''} • Click to select
+                  </div>
+                </div>
+                {searchResults.map((result, index) => (
+                  <button
+                    key={index}
+                    onClick={() => handleSelectResult(result)}
+                    className="w-full text-left p-3 hover:bg-primary-darker transition-colors border-b border-primary-border last:border-b-0 group"
+                  >
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <div className="font-semibold text-text-primary group-hover:text-accent-cyan transition-colors">
+                          {result.symbol}
+                        </div>
+                        <div className="text-sm text-text-secondary line-clamp-1">{result.name}</div>
+                      </div>
+                      <div className="ml-3 text-right flex-shrink-0">
+                        <div className="text-xs text-accent-cyan font-medium">{result.exchange}</div>
+                        <div className="text-xs text-text-muted">{result.type}</div>
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </motion.div>
+            )}
+          </div>
+          
           <button
             onClick={handleSearch}
             disabled={loading}
@@ -166,20 +264,47 @@ function CompanyLookupTab() {
         <div className="panel p-12 text-center">
           <div className="text-6xl mb-4">🔍</div>
           <h3 className="text-xl font-semibold text-text-primary mb-2">Search for a Company</h3>
-          <p className="text-text-muted">
-            Enter a stock symbol above to view comprehensive market data, company profile, historical charts, and financial information.
+          <p className="text-text-muted mb-4">
+            Search by company name or stock symbol from any exchange worldwide.
           </p>
-          <div className="mt-6 flex flex-wrap justify-center gap-2">
-            <span className="text-xs text-text-muted">Popular symbols:</span>
-            {['AAPL', 'MSFT', 'GOOGL', 'AMZN', 'TSLA', 'META', 'NVDA'].map((s) => (
-              <button
-                key={s}
-                onClick={() => { setSymbol(s); }}
-                className="text-xs px-2 py-1 bg-primary-darker border border-primary-border rounded hover:border-accent-cyan transition-colors"
-              >
-                {s}
-              </button>
-            ))}
+          <p className="text-sm text-text-secondary mb-6">
+            Examples: "Apple", "AAPL", "Kraken Robotics", "PNG.V", "0700.HK" (Tencent), "SAP.DE"
+          </p>
+          <div className="mt-6 space-y-4">
+            <div>
+              <div className="text-xs text-text-muted mb-2">Popular US Stocks:</div>
+              <div className="flex flex-wrap justify-center gap-2">
+                {['AAPL', 'MSFT', 'GOOGL', 'AMZN', 'TSLA', 'META', 'NVDA'].map((s) => (
+                  <button
+                    key={s}
+                    onClick={() => { setSymbol(s); }}
+                    className="text-xs px-3 py-1.5 bg-primary-darker border border-primary-border rounded hover:border-accent-cyan transition-colors"
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <div className="text-xs text-text-muted mb-2">International Examples:</div>
+              <div className="flex flex-wrap justify-center gap-2">
+                {[
+                  { symbol: 'PNG.V', name: 'Kraken (TSX-V)' },
+                  { symbol: '0700.HK', name: 'Tencent (HK)' },
+                  { symbol: 'SAP.DE', name: 'SAP (Germany)' },
+                  { symbol: 'TM', name: 'Toyota (US ADR)' }
+                ].map((s) => (
+                  <button
+                    key={s.symbol}
+                    onClick={() => { setSymbol(s.symbol); }}
+                    className="text-xs px-3 py-1.5 bg-primary-darker border border-primary-border rounded hover:border-accent-cyan transition-colors"
+                  >
+                    {s.symbol}
+                    <span className="text-text-muted ml-1">• {s.name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       )}

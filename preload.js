@@ -9,4 +9,5 @@ contextBridge.exposeInMainWorld('yahooFinance', {
   getEarnings: (symbol) => ipcRenderer.invoke('yahoo:getEarnings', symbol),
   getRecommendations: (symbol) => ipcRenderer.invoke('yahoo:getRecommendations', symbol),
   getAllData: (symbol) => ipcRenderer.invoke('yahoo:getAllData', symbol),
+  search: (query) => ipcRenderer.invoke('yahoo:search', query),
 });

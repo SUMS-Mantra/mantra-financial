@@ -48,6 +48,7 @@ Complete financial data analysis with organized subtabs:
 - **Framer Motion**: Smooth animations
 - **Recharts**: Data visualization
 - **yahoo-finance2**: Yahoo Finance API integration
+- **Supabase**: PostgreSQL database for data persistence
 
 ## Design
 
@@ -65,6 +66,17 @@ Palantir Foundry-inspired dark theme:
    ```bash
    npm install
    ```
+
+3. **Set up Supabase (Optional but recommended)**
+   
+   The app can store all historical data in Supabase. See [SUPABASE_SETUP.md](SUPABASE_SETUP.md) for detailed instructions.
+   
+   Quick setup:
+   - Create a Supabase project at [supabase.com](https://supabase.com)
+   - Run the SQL schema from `supabase-schema.sql`
+   - Copy `.env.example` to `.env` and add your credentials
+   
+   The app works without Supabase, but you won't have data persistence.
 
 ## Development
 
@@ -91,11 +103,17 @@ npm run build
 npm run build:electron
 ```
 
-The packaged application will be in the `release/` directory.
+### Data Persistence
 
-## Usage
-
-### Searching for Companies
+- **Supabase Integration**: All data is automatically saved to your Supabase database
+- When you refresh/search for a company:
+  - Basic info is updated
+  - New quote snapshot is created (maintains price history)
+  - Historical prices are upserted (updates existing, adds new)
+  - Profile, financials, and earnings data is refreshed
+- Data is marked as **Live** when freshly fetched
+- The fetch timestamp is displayed for reference
+- All data is retrieved in a single optimized API call
 
 1. Navigate to the **Company Lookup** tab
 2. Enter a stock ticker symbol (e.g., AAPL, MSFT, GOOGL)
@@ -156,16 +174,32 @@ mantra-financial/
             ├── ProfileView.jsx              # Profile subtab
             ├── HistoricalChartView.jsx      # Historical charts subtab
             └── FinancialsView.jsx           # Financials subtab
-```
+## Database Schema
 
-## Keyboard Shortcuts
+The app uses Supabase (PostgreSQL) to store:
+- 📊 **Companies**: Master company data
+- 💹 **Quotes**: Historical quote snapshots
+- 🏢 **Profiles**: Company info and executives
+- 📈 **Historical Prices**: Daily OHLCV data
+- 💰 **Financials**: Revenue, margins, ratios
+- 📉 **Earnings**: Quarterly reports and EPS history
+- 🎯 **Recommendations**: Analyst ratings
+- 🔍 **Search History**: User activity tracking
 
-- **Enter**: Submit search in Company Lookup
+See [SUPABASE_SETUP.md](SUPABASE_SETUP.md) for complete schema details.
 
 ## Future Enhancements
 
 - [ ] Watchlist functionality
 - [ ] Market overview dashboard
+- [ ] Comparison tools
+- [ ] Export data to CSV/Excel
+- [ ] Custom date ranges for historical data
+- [ ] Real-time price updates
+- [ ] Portfolio tracking
+- [ ] News and sentiment analysis
+- [ ] Historical data visualization from database
+- [ ] Search from cached database data
 - [ ] Comparison tools
 - [ ] Export data to CSV/Excel
 - [ ] Custom date ranges for historical data

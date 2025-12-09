@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import HomeTab from './components/HomeTab';
 import CompanyLookupTab from './components/CompanyLookupTab';
+import MarketsTab from './components/MarketsTab';
 
 function App() {
   const [activeTab, setActiveTab] = useState('home');
@@ -9,6 +10,7 @@ function App() {
   const tabs = [
     { id: 'home', label: 'Home', icon: '🏠' },
     { id: 'lookup', label: 'Company Lookup', icon: '🔍' },
+    { id: 'markets', label: 'Markets', icon: '🌍' },
   ];
 
   return (
@@ -69,6 +71,7 @@ function App() {
           >
             {activeTab === 'home' && <HomeTab />}
             {activeTab === 'lookup' && <CompanyLookupTab />}
+            {activeTab === 'markets' && <MarketsTab />}
           </motion.div>
         </AnimatePresence>
       </main>

@@ -1,6 +1,7 @@
 const { app, BrowserWindow, ipcMain } = require('electron');
 const path = require('path');
 const yahooFinance = require('yahoo-finance2').default;
+const supabaseService = require('./supabase-service');
 
 let mainWindow;
 
@@ -120,9 +121,37 @@ ipcMain.handle('yahoo:getRecommendations', async (event, symbol) => {
   }
 });
 
+// Search for companies by name or symbol
+ipcMain.handle('yahoo:search', async (event, query) => {
+  try {
+    const results = await yahooFinance.search(query, {
+      newsCount: 0,
+      enableNavLinks: false
+    });
+    
+    // Filter for equity results and format them
+    const stocks = results.quotes
+      .filter(item => ['EQUITY', 'ETF', 'MUTUALFUND'].includes(item.quoteType))
+      .map(item => ({
+        symbol: item.symbol,
+        name: item.longname || item.shortname,
+        exchange: item.exchDisp || item.exchange,
+        type: item.quoteType,
+        score: item.score
+      }))
+      .slice(0, 20); // Limit to top 20 results
+
+    return { success: true, data: stocks };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+});
+
 // Get all data at once (optimized)
 ipcMain.handle('yahoo:getAllData', async (event, symbol) => {
   try {
+    console.log(`\n🔍 Fetching data for ${symbol}...`);
+    
     const [quote, profile, history, financials, earnings, recommendations] = await Promise.all([
       yahooFinance.quote(symbol).catch(e => null),
       yahooFinance.quoteSummary(symbol, {
@@ -143,17 +172,24 @@ ipcMain.handle('yahoo:getAllData', async (event, symbol) => {
       }).catch(e => null)
     ]);
 
+    const yahooData = {
+      quote,
+      profile,
+      history,
+      financials,
+      earnings,
+      recommendations,
+      fetchedAt: new Date().toISOString()
+    };
+
+    // Save to Supabase in background (don't block the response)
+    supabaseService.saveAllData(symbol, yahooData).catch(err => {
+      console.error('Background save error:', err);
+    });
+
     return {
       success: true,
-      data: {
-        quote,
-        profile,
-        history,
-        financials,
-        earnings,
-        recommendations,
-        fetchedAt: new Date().toISOString()
-      }
+      data: yahooData
     };
   } catch (error) {
     return { success: false, error: error.message };
