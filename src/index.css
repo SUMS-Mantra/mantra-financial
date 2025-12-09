@@ -1,0 +1,63 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-primary-dark text-text-primary font-sans antialiased;
+  }
+}
+
+@layer components {
+  .panel {
+    @apply bg-primary-panel border border-primary-border rounded-lg shadow-panel;
+  }
+  
+  .tab-button {
+    @apply px-4 py-2 text-sm font-medium text-text-secondary hover:text-text-primary transition-colors;
+  }
+  
+  .tab-button-active {
+    @apply text-accent-cyan border-b-2 border-accent-cyan;
+  }
+  
+  .input-field {
+    @apply bg-primary-darker border border-primary-border rounded px-3 py-2 text-text-primary placeholder-text-muted focus:outline-none focus:border-accent-cyan focus:ring-1 focus:ring-accent-cyan transition-all;
+  }
+  
+  .button-primary {
+    @apply bg-accent-cyan hover:bg-accent-cyanDark text-primary-dark font-semibold px-4 py-2 rounded transition-colors;
+  }
+  
+  .button-secondary {
+    @apply bg-primary-panel hover:bg-primary-border text-text-primary font-medium px-4 py-2 rounded border border-primary-border transition-colors;
+  }
+  
+  .data-grid {
+    @apply w-full text-sm;
+  }
+  
+  .data-grid th {
+    @apply text-left text-text-secondary font-semibold px-4 py-2 bg-primary-darker border-b border-primary-border;
+  }
+  
+  .data-grid td {
+    @apply px-4 py-2 border-b border-primary-border;
+  }
+  
+  .data-grid tr:hover {
+    @apply bg-primary-panel;
+  }
+  
+  .stat-card {
+    @apply panel p-4;
+  }
+  
+  .stat-label {
+    @apply text-text-muted text-xs uppercase tracking-wide mb-1;
+  }
+  
+  .stat-value {
+    @apply text-2xl font-bold text-text-primary;
+  }
+}
